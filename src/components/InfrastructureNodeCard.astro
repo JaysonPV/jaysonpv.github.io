@@ -1,0 +1,74 @@
+---
+import type { InfrastructureNode, UiLabels } from '../data/types';
+
+interface Props {
+  node: InfrastructureNode;
+  ui: UiLabels;
+}
+
+const { node, ui } = Astro.props;
+---
+
+<div class:list={['infrastructure-node', { 'infrastructure-node--mine': node.isMine }]}>
+  {node.isMine && <span class="infrastructure-node__badge mono-label">{ui.myPart}</span>}
+  <span class="infrastructure-node__name">{node.name}</span>
+  <span class="infrastructure-node__detail">{node.detail}</span>
+  {node.specs.length > 0 && (
+    <ul role="list" class="infrastructure-node__specs mono-label">
+      {node.specs.map((spec) => <li>{spec}</li>)}
+    </ul>
+  )}
+</div>
+
+<style>
+  .infrastructure-node {
+    position: relative;
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.7rem 0.85rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+  }
+
+  .infrastructure-node__name {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 850;
+    line-height: 1.1;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+  }
+
+  .infrastructure-node__detail {
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  .infrastructure-node__specs {
+    display: grid;
+    gap: 0.1rem;
+    margin-top: 0.2rem;
+    color: var(--color-ink-soft);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .infrastructure-node__badge {
+    justify-self: start;
+    padding: 0.05rem 0.4rem;
+    background: var(--color-red-text);
+    color: var(--color-paper);
+  }
+
+  .infrastructure-node--mine {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .infrastructure-node--mine .infrastructure-node__detail,
+  .infrastructure-node--mine .infrastructure-node__specs {
+    color: var(--color-night-soft);
+  }
+</style>

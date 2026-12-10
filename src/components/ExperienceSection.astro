@@ -1,0 +1,110 @@
+---
+import type { SiteContent } from '../data/types';
+import SectionHeading from './SectionHeading.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { experiences, ui } = content;
+---
+
+<section id="experiences" class="experience-section container" aria-labelledby="experiences-title">
+  <SectionHeading index={index} label={ui.sections.experiences} headingId="experiences-title">
+    {ui.headings.experiences}
+  </SectionHeading>
+
+  <ol role="list" class="experience-list">
+    {experiences.map(({ company, location, period, role, companyContext, highlights, tags }) => (
+      <li class="experience reveal">
+        <p class="experience__period mono-label">{period}</p>
+        <div class="experience__heading">
+          <h3 class="experience__company">{company}</h3>
+          <p class="experience__role">{role} · {location}</p>
+          {companyContext !== null && <p class="experience__context">{companyContext}</p>}
+        </div>
+        <div class="experience__body">
+          <ul class="experience__highlights">
+            {highlights.map((highlight) => <li>{highlight}</li>)}
+          </ul>
+          <ul role="list" class="tag-list">
+            {tags.map((tag) => <li class="tag">{tag}</li>)}
+          </ul>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .experience-section {
+    padding-block: var(--space-2xl);
+  }
+
+  .experience {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-lg);
+    padding-block: var(--space-lg);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .experience:last-child {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .experience__period {
+    padding-top: 0.6rem;
+    color: var(--color-red-text);
+  }
+
+  .experience__company {
+    font-size: clamp(2rem, 1.2rem + 3vw, 4rem);
+    font-weight: 850;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+
+  .experience__role {
+    margin-top: var(--space-xs);
+    color: var(--color-ink-soft);
+  }
+
+  .experience__context {
+    max-width: 34ch;
+    margin-top: var(--space-sm);
+    padding-left: var(--space-sm);
+    border-left: 3px solid var(--color-red);
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-size: var(--text-lg);
+    line-height: 1.25;
+  }
+
+  .experience__body {
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+    padding-top: 0.4rem;
+  }
+
+  .experience__highlights {
+    display: grid;
+    gap: var(--space-xs);
+    padding-left: 1.1rem;
+  }
+
+  .experience__highlights li::marker {
+    color: var(--color-red);
+  }
+
+  @media (max-width: 56rem) {
+    .experience {
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+  }
+</style>

@@ -1,0 +1,44 @@
+---
+import type { Project, UiLabels } from '../data/types';
+import Placeholder from './Placeholder.astro';
+
+interface Props {
+  project: Project;
+  ui: UiLabels;
+}
+
+const { project, ui } = Astro.props;
+const { code } = project;
+---
+
+<div class="project-links">
+  {code === null && <Placeholder label={ui.toComplete} missing={ui.missing.projectCode} />}
+  {code?.kind === 'private' && <p class="project-links__note mono-label">{code.note}</p>}
+  {code?.kind === 'github' && (
+    <a class="project-links__code mono-label" href={code.url} rel="noopener">
+      {ui.viewCode} <span aria-hidden="true">↗</span>
+      <span class="visually-hidden">: {project.title}</span>
+    </a>
+  )}
+  {project.screenshot === null && project.infrastructure === null && (
+    <Placeholder label={ui.toComplete} missing={ui.missing.projectScreenshot} />
+  )}
+</div>
+
+<style>
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .project-links__code {
+    font-weight: 500;
+    text-decoration-color: var(--color-red);
+    text-decoration-thickness: 2px;
+  }
+
+  .project-links__note {
+    color: var(--color-ink-soft);
+  }
+</style>

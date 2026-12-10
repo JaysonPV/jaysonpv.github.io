@@ -1,0 +1,294 @@
+---
+import type { SiteContent } from '../data/types';
+import { findSkillUsages } from '../domain/skillUsages';
+import SectionHeading from './SectionHeading.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { skillGroups, skillsWithoutProject, softSkills, ui } = content;
+
+const usagesBySkill = findSkillUsages(content);
+const PANEL_ID = 'skill-usage-panel';
+
+const isWithoutProject = (skill: string) => skillsWithoutProject.includes(skill);
+const describeUsages = (skill: string) =>
+  (usagesBySkill.get(skill) ?? []).map(({ title, kind }) => `${title} (${ui.skillUsageKinds[kind]})`);
+---
+
+<section id="competences" class="skills-section" aria-labelledby="competences-title">
+  <div class="container">
+    <SectionHeading index={index} label={ui.sections.skills} headingId="competences-title">
+      {ui.headings.skills}
+    </SectionHeading>
+
+    <dl class="skills">
+      {skillGroups.map(({ name, items }) => (
+        <div class="skills__group reveal">
+          <dt class="skills__name mono-label">{name}</dt>
+          <dd>
+            <ul role="list" class="skills__items">
+              {items.map((skill) => {
+                const usages = describeUsages(skill);
+                return (
+                  <li class:list={['skills__item', { 'skills__item--without-project': isWithoutProject(skill) }]}>
+                    {usages.length > 0
+                      ? (
+                        <button
+                          type="button"
+                          class="skills__trigger"
+                          aria-controls={PANEL_ID}
+                          data-skill={skill}
+                          data-usages={JSON.stringify(usages)}
+                        >
+                          {skill}
+                        </button>
+                      )
+                      : skill}
+                  </li>
+                );
+              })}
+            </ul>
+          </dd>
+        </div>
+      ))}
+      <div class="skills__group reveal">
+        <dt class="skills__name mono-label">{ui.softSkillsTitle}</dt>
+        <dd>
+          <ul role="list" class="skills__items">
+            {softSkills.map((skill) => <li class="skills__item">{skill}</li>)}
+          </ul>
+        </dd>
+      </div>
+    </dl>
+
+    <p class="skills__legend mono-label">
+      <span class="skills__legend-mark" aria-hidden="true"></span>
+      {ui.skillsWithoutProjectNote} {skillsWithoutProject.join(', ')}
+    </p>
+
+    <div id={PANEL_ID} class="skill-usage" role="status" aria-live="polite" data-title={ui.skillUsageTitle}>
+      <p class="skill-usage__prompt mono-label">{ui.skillUsagePrompt}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('.skill-usage');
+  const triggers = document.querySelectorAll<HTMLButtonElement>('.skills__trigger');
+  if (!panel || triggers.length === 0) {
+    throw new Error('Skills section: usage panel or skill triggers are missing.');
+  }
+  const usagePanel = panel;
+
+  function parseUsages(trigger: HTMLButtonElement): string[] {
+    const parsed: unknown = JSON.parse(trigger.dataset.usages ?? '[]');
+    if (!Array.isArray(parsed) || !parsed.every((usage) => typeof usage === 'string')) {
+      throw new Error(`Skill "${trigger.dataset.skill}" has malformed usages: ${trigger.dataset.usages}`);
+    }
+    return parsed;
+  }
+
+  function showUsages(trigger: HTMLButtonElement): void {
+    for (const otherTrigger of triggers) {
+      otherTrigger.classList.toggle('is-active', otherTrigger === trigger);
+    }
+
+    const skillName = document.createElement('p');
+    skillName.className = 'skill-usage__skill';
+    skillName.textContent = trigger.dataset.skill ?? '';
+
+    const title = document.createElement('p');
+    title.className = 'skill-usage__title mono-label';
+    title.textContent = usagePanel.dataset.title ?? '';
+
+    const list = document.createElement('ul');
+    list.className = 'skill-usage__list';
+    for (const usage of parseUsages(trigger)) {
+      const item = document.createElement('li');
+      item.textContent = usage;
+      list.append(item);
+    }
+
+    usagePanel.replaceChildren(skillName, title, list);
+    usagePanel.classList.add('is-filled');
+  }
+
+  for (const trigger of triggers) {
+    trigger.addEventListener('pointerenter', () => showUsages(trigger));
+    trigger.addEventListener('focus', () => showUsages(trigger));
+    trigger.addEventListener('click', () => showUsages(trigger));
+  }
+</script>
+
+<style>
+  .skills-section {
+    padding-block: var(--space-2xl);
+    background: var(--color-paper-deep);
+  }
+
+  .skills__group {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: var(--space-lg);
+    padding-block: var(--space-md);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .skills__name {
+    padding-top: 0.55rem;
+    color: var(--color-red-text);
+  }
+
+  .skills__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0;
+  }
+
+  .skills__item {
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 1rem + 1.3vw, 2.1rem);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  .skills__item:not(:last-child)::after {
+    content: '/';
+    margin-inline: 0.45em;
+    color: var(--color-rule);
+    font-weight: 300;
+  }
+
+  .skills__trigger {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+  }
+
+  :global(html.js) .skills__trigger {
+    text-decoration: underline;
+    text-decoration-color: var(--color-red);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.18em;
+  }
+
+  .skills__trigger:hover,
+  .skills__trigger.is-active {
+    color: var(--color-red-text);
+  }
+
+  /* Known, not yet proven in a project: lighter, with an open marker instead of a gauge. */
+  .skills__item--without-project {
+    color: var(--color-ink-soft);
+    font-weight: 400;
+    font-style: italic;
+  }
+
+  .skills__item--without-project::before {
+    content: '';
+    display: inline-block;
+    width: 0.45em;
+    height: 0.45em;
+    margin-right: 0.3em;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    vertical-align: 0.35em;
+  }
+
+  .skills__legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-top: var(--space-lg);
+    color: var(--color-ink-soft);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .skills__legend-mark {
+    flex-shrink: 0;
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+
+  /* Floating readout that follows the reader through the section. Useless without JS, so hidden. */
+  .skill-usage {
+    display: none;
+  }
+
+  :global(html.js) .skill-usage {
+    position: sticky;
+    bottom: var(--space-md);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-md);
+    margin-top: var(--space-lg);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--color-night);
+    color: var(--color-paper);
+    --color-accent-text: var(--color-red-on-night);
+    box-shadow: 8px 8px 0 var(--color-red);
+  }
+
+  .skill-usage__prompt {
+    color: var(--color-night-soft);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .skill-usage :global(.skill-usage__skill) {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 850;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+
+  .skill-usage :global(.skill-usage__title) {
+    color: var(--color-accent-text);
+  }
+
+  .skill-usage :global(.skill-usage__list) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+  }
+
+  .skill-usage :global(.skill-usage__list li + li::before) {
+    content: '·';
+    margin-right: var(--space-md);
+    color: var(--color-red);
+  }
+
+  @media (max-width: 48rem) {
+    .skills__group {
+      grid-template-columns: 1fr;
+      gap: var(--space-xs);
+    }
+
+    .skill-usage :global(.skill-usage__list) {
+      flex-direction: column;
+    }
+
+    .skill-usage :global(.skill-usage__list li + li::before) {
+      content: none;
+    }
+  }
+</style>

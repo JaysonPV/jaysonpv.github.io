@@ -1,0 +1,99 @@
+---
+import type { Project, UiLabels } from '../data/types';
+import ArchitectureDiagram from './ArchitectureDiagram.astro';
+import ProjectLinks from './ProjectLinks.astro';
+import ProjectScreenshot from './ProjectScreenshot.astro';
+import ProjectJourney from './ProjectJourney.astro';
+
+interface Props {
+  project: Project;
+  ui: UiLabels;
+}
+
+const { project, ui } = Astro.props;
+const journeyScreenshots = (project.journey?.steps ?? []).flatMap((step) => (step.screenshot === null ? [] : [step.screenshot]));
+---
+
+<article class="featured-project reveal" data-screenshot-scope>
+  <div class="featured-project__text">
+    <p class="featured-project__badge mono-label">{ui.featuredProject}</p>
+    <h3 class="featured-project__title">{project.title}</h3>
+    <p class="featured-project__meta mono-label">
+      {project.context} · {project.period}{project.team !== null && ` · ${project.team}`}
+    </p>
+    <p class="featured-project__summary">{project.summary}</p>
+    <ul role="list" class="tag-list">
+      {project.tags.map((tag) => <li class="tag">{tag}</li>)}
+    </ul>
+    <ProjectLinks project={project} ui={ui} />
+  </div>
+
+  {project.architecture !== null && (
+    <ArchitectureDiagram architecture={project.architecture} label={`${ui.architectureLabelPrefix} ${project.title}`} />
+  )}
+
+  {project.screenshot !== null && (
+    <div class="featured-project__demo">
+      <ProjectScreenshot screenshot={project.screenshot} alternateScreenshots={journeyScreenshots} />
+      {project.journey !== null && <ProjectJourney journey={project.journey} />}
+    </div>
+  )}
+</article>
+
+<style>
+  .featured-project {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: var(--space-xl);
+    align-items: center;
+    padding: clamp(1.5rem, 1rem + 3vw, 3.5rem);
+    border: 3px solid var(--color-ink);
+    background: var(--color-paper-deep);
+    box-shadow: 10px 10px 0 var(--color-ink);
+  }
+
+  .featured-project__text {
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+  }
+
+  .featured-project__badge {
+    justify-self: start;
+    padding: 0.25rem 0.6rem;
+    background: var(--color-red-text);
+    color: var(--color-paper);
+  }
+
+  .featured-project__title {
+    font-size: clamp(2.4rem, 1.4rem + 4vw, 5rem);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+    text-transform: uppercase;
+  }
+
+  .featured-project__meta {
+    color: var(--color-ink-soft);
+  }
+
+  .featured-project__summary {
+    font-size: var(--text-lg);
+    line-height: 1.45;
+  }
+
+  .featured-project__demo {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: var(--space-xl);
+    align-items: start;
+  }
+
+  @media (max-width: 64rem) {
+    .featured-project,
+    .featured-project__demo {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

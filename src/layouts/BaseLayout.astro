@@ -1,0 +1,126 @@
+---
+import { Font } from 'astro:assets';
+import type { SiteContent } from '../data/types';
+import { DEFAULT_LOCALE, LOCALES, findLocale } from '../i18n/locales';
+import '../styles/global.css';
+
+interface Props {
+  content: SiteContent;
+  // Only for pages that are not one of the translated homepages, such as the 404.
+  pageTitle?: string;
+  isIndexable?: boolean;
+}
+
+const { content, pageTitle, isIndexable = true } = Astro.props;
+const { meta, profile, lang, ui } = content;
+const locale = findLocale(lang);
+const otherLocales = LOCALES.filter((candidate) => candidate.lang !== lang);
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+const openGraphImageUrl = new URL(meta.openGraphImagePath, Astro.site);
+const fullName = `${profile.firstName} ${profile.lastName}`;
+
+const personStructuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: fullName,
+  jobTitle: profile.role,
+  url: canonicalUrl.href,
+  image: openGraphImageUrl.href,
+  sameAs: [profile.githubUrl, profile.linkedinUrl].filter((url) => url !== null),
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'INSSET' },
+    { '@type': 'CollegeOrUniversity', name: 'Université de Picardie Jules Verne' },
+  ],
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Progressive enhancement flag: interactive styles only apply once JavaScript runs. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <title>{pageTitle ?? meta.title}</title>
+    <meta name="description" content={meta.description} />
+    <meta name="author" content={fullName} />
+    {!isIndexable && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonicalUrl} />
+    {isIndexable && LOCALES.map((alternate) => (
+      <link rel="alternate" hreflang={alternate.lang} href={new URL(alternate.path, Astro.site)} />
+    ))}
+    {isIndexable && <link rel="alternate" hreflang="x-default" href={new URL(DEFAULT_LOCALE.path, Astro.site)} />}
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#f2eee6" />
+
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content={meta.title} />
+    <meta property="og:description" content={meta.description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={openGraphImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${fullName}, ${profile.role}`} />
+    <meta property="og:locale" content={locale.openGraphLocale} />
+    {otherLocales.map((alternate) => <meta property="og:locale:alternate" content={alternate.openGraphLocale} />)}
+    <meta property="profile:first_name" content={profile.firstName} />
+    <meta property="profile:last_name" content={profile.lastName} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <Font cssVariable="--font-archivo" preload />
+    <Font cssVariable="--font-jetbrains-mono" />
+    <Font cssVariable="--font-instrument-serif" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(personStructuredData)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">{ui.skipToContent}</a>
+    <div class="scroll-belt" aria-hidden="true"></div>
+    <slot />
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    top: var(--space-xs);
+    left: var(--space-xs);
+    z-index: 100;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+
+  /* A black belt that tightens across the top of the page as you scroll. */
+  .scroll-belt {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 4px;
+    background: var(--color-ink);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-belt {
+      animation: tighten-belt linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @keyframes tighten-belt {
+    to {
+      transform: scaleX(1);
+    }
+  }
+</style>

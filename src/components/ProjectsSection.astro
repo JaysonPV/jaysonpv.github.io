@@ -1,0 +1,54 @@
+---
+import type { SiteContent } from '../data/types';
+import SectionHeading from './SectionHeading.astro';
+import FeaturedProject from './FeaturedProject.astro';
+import ProjectCard from './ProjectCard.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { projects, ui } = content;
+
+const featuredProjects = projects.filter((project) => project.isFeatured);
+const otherProjects = projects.filter((project) => !project.isFeatured);
+---
+
+<section id="projets" class="projects-section container" aria-labelledby="projets-title">
+  <SectionHeading index={index} label={ui.sections.projects} headingId="projets-title">
+    {ui.headings.projects}
+  </SectionHeading>
+
+  {featuredProjects.map((project) => <FeaturedProject project={project} ui={ui} />)}
+
+  <ul role="list" class="projects-section__grid">
+    {otherProjects.map((project) => (
+      <li class:list={['reveal', { 'projects-section__wide': project.screenshot !== null || project.infrastructure !== null }]}>
+        <ProjectCard project={project} ui={ui} />
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .projects-section {
+    padding-bottom: var(--space-2xl);
+  }
+
+  .projects-section__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-md);
+    margin-top: var(--space-md);
+  }
+
+  .projects-section__grid > li {
+    display: grid;
+  }
+
+  .projects-section__wide {
+    grid-column: 1 / -1;
+  }
+</style>

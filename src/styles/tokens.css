@@ -1,0 +1,50 @@
+:root {
+  /* Palette « Ceinture noire » */
+  --color-paper: #f2eee6;
+  --color-paper-deep: #e7e1d5;
+  --color-ink: #111111;
+  --color-ink-soft: #57534c;
+  --color-night: #0e0e0e;
+  --color-night-soft: #a8a39a;
+  --color-night-raised: #181818;
+  --color-red: #e0312f;
+  /* Darker red for small text on paper: keeps a 4.5:1 contrast. */
+  --color-red-text: #b4231f;
+  /* Lighter red for small text on night backgrounds. */
+  --color-red-on-night: #ff8f8b;
+  /* Red for small text in the current context: night sections switch it to --color-red-on-night. */
+  --color-accent-text: var(--color-red-text);
+  --color-rule: rgb(17 17 17 / 18%);
+  --color-rule-night: rgb(242 238 230 / 16%);
+
+  --font-display: var(--font-archivo);
+  --font-body: var(--font-archivo);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-accent: var(--font-instrument-serif);
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1.0625rem;
+  --text-lg: clamp(1.15rem, 1rem + 0.6vw, 1.4rem);
+  --text-xl: clamp(1.5rem, 1.1rem + 1.6vw, 2.4rem);
+  --text-section: clamp(2.6rem, 1.2rem + 6vw, 6.5rem);
+  --text-hero: clamp(3.2rem, 0.8rem + 10.5vw, 11.5rem);
+
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1.25rem;
+  --space-lg: 2rem;
+  --space-xl: clamp(3rem, 2rem + 4vw, 6rem);
+  --space-2xl: clamp(5rem, 3rem + 8vw, 10rem);
+
+  --page-max: 84rem;
+  --page-gutter: clamp(1.25rem, 0.5rem + 3vw, 3rem);
+  --radius-sm: 3px;
+  --border-thick: 6px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 160ms;
+  --duration-base: 320ms;
+  --duration-reveal: 700ms;
+}

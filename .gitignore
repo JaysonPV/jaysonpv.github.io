@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.env
+.DS_Store
+
+# Not part of the portfolio site
+vietnameats-site/
+.claude/

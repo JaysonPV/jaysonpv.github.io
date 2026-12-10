@@ -1,0 +1,271 @@
+---
+import { Image } from 'astro:assets';
+import type { SiteContent } from '../data/types';
+import Seal from './Seal.astro';
+import portrait from '../assets/portrait.jpg';
+
+interface Props {
+  content: SiteContent;
+}
+
+const { profile, availability, ui } = Astro.props.content;
+// Spaces between the stacked lines keep the name readable for screen readers and copy-paste.
+const nameLines = [profile.firstName, ...profile.lastName.split(' ')];
+---
+
+<section id="top" class="hero" aria-labelledby="hero-title">
+  <div class="container hero__grid">
+    <div class="hero__intro">
+      <p class="hero__status mono-label">
+        <span class="hero__pulse" aria-hidden="true"></span>
+        {availability.status} · {ui.availabilityLabels.duration} {availability.duration}
+      </p>
+
+      <h1 id="hero-title" class="hero__name">
+        {nameLines.map((namePart) => (
+          <Fragment><span class="hero__name-line">{namePart}</span>{' '}</Fragment>
+        ))}
+      </h1>
+
+      <p class="hero__role">{profile.role}.</p>
+      <p class="hero__summary">{profile.summary}</p>
+
+      <div class="hero__actions">
+        <a class="button button--solid" href={profile.cvPath} download>
+          <span aria-hidden="true">↓</span>
+          {ui.downloadCv}
+        </a>
+        <a class="button button--outline" href="#contact">{ui.contactMe}</a>
+      </div>
+    </div>
+
+    <figure class="hero__portrait">
+      <div class="hero__frame">
+        <Image
+          src={portrait}
+          alt={`${ui.portraitAltPrefix} ${profile.firstName} ${profile.lastName}`}
+          widths={[400, 800]}
+          sizes="(max-width: 56rem) 60vw, 22rem"
+          loading="eager"
+          fetchpriority="high"
+          class="hero__photo"
+        />
+      </div>
+      <div class="hero__seal"><Seal /></div>
+      <figcaption class="mono-label hero__caption">{profile.degree}</figcaption>
+    </figure>
+  </div>
+
+  <dl class="container hero__facts">
+    <div>
+      <dt class="mono-label">{ui.availabilityLabels.duration}</dt>
+      <dd>{availability.duration}, {availability.status.toLowerCase()}</dd>
+    </div>
+    <div>
+      <dt class="mono-label">{ui.availabilityLabels.rhythm}</dt>
+      <dd>
+        {availability.rhythm}
+        <small>{availability.rhythmNote}</small>
+      </dd>
+    </div>
+    <div>
+      <dt class="mono-label">{ui.availabilityLabels.mobility}</dt>
+      <dd>
+        {availability.mobility.join(' · ')}
+        <small>{availability.mobilityNote}</small>
+      </dd>
+    </div>
+    <div>
+      <dt class="mono-label">{ui.availabilityLabels.licence}</dt>
+      <dd>{availability.drivingLicence}</dd>
+    </div>
+  </dl>
+</section>
+
+<style>
+  .hero {
+    padding-block: var(--space-xl) var(--space-lg);
+  }
+
+  .hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
+    gap: var(--space-lg);
+    align-items: end;
+  }
+
+  .hero__status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-lg);
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-ink);
+    border-radius: 999px;
+  }
+
+  .hero__pulse {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--color-red);
+    animation: pulse 2.2s var(--ease-out) infinite;
+  }
+
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgb(224 49 47 / 55%);
+    }
+    100% {
+      box-shadow: 0 0 0 0.7rem rgb(224 49 47 / 0%);
+    }
+  }
+
+  .hero__intro {
+    container-type: inline-size;
+  }
+
+  /* Sized on its own column so the longest line, VALDEMAR, always fits beside the portrait. */
+  .hero__name {
+    display: grid;
+    font-size: clamp(2.6rem, 16.2cqi, 11.5rem);
+    font-weight: 900;
+    line-height: 0.84;
+    letter-spacing: -0.055em;
+    text-transform: uppercase;
+  }
+
+  .hero__name-line {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__name-line {
+      animation: rise var(--duration-reveal) var(--ease-out) both;
+    }
+
+    .hero__name-line:nth-child(2) {
+      animation-delay: 90ms;
+    }
+
+    .hero__name-line:nth-child(3) {
+      animation-delay: 180ms;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.35em);
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0 0 -10% 0);
+    }
+  }
+
+  .hero__role {
+    margin-top: var(--space-lg);
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-size: var(--text-xl);
+    line-height: 1.1;
+  }
+
+  .hero__summary {
+    max-width: 40ch;
+    margin-top: var(--space-sm);
+    color: var(--color-ink-soft);
+    font-size: var(--text-lg);
+    line-height: 1.45;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-lg);
+  }
+
+  .hero__portrait {
+    position: relative;
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .hero__frame {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--color-paper-deep);
+    border: 2px solid var(--color-ink);
+  }
+
+  .hero__photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .hero__seal {
+    position: absolute;
+    top: -1.5rem;
+    left: -2.2rem;
+  }
+
+  .hero__caption {
+    color: var(--color-ink-soft);
+  }
+
+  .hero__facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-lg);
+    margin-top: var(--space-xl);
+  }
+
+  .hero__facts > div {
+    padding-top: var(--space-sm);
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .hero__facts dt {
+    color: var(--color-red-text);
+  }
+
+  .hero__facts dd {
+    margin-top: var(--space-2xs);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .hero__facts small {
+    display: block;
+    margin-top: var(--space-2xs);
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+    font-weight: 400;
+  }
+
+  @media (max-width: 56rem) {
+    .hero__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .hero__portrait {
+      width: min(15rem, 58vw);
+      margin: var(--space-lg) 0 0 2.5rem;
+    }
+
+    .hero__facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .hero__facts {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

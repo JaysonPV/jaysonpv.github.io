@@ -1,0 +1,348 @@
+---
+import type { Architecture } from '../data/types';
+
+interface Props {
+  architecture: Architecture;
+  label: string;
+}
+
+const { architecture, label } = Astro.props;
+const { frontend, gateway, services } = architecture;
+---
+
+<figure class="architecture" aria-label={label}>
+  <svg class="architecture__traffic" aria-hidden="true">
+    <circle class="architecture__packet" r="6"></circle>
+  </svg>
+  <div class="architecture__node" data-node="frontend" data-label={frontend.technology}>
+    <span class="architecture__technology">{frontend.technology}</span>
+    <span class="architecture__role">{frontend.role}</span>
+  </div>
+  <div class="architecture__node architecture__node--gateway" data-node="gateway" data-label={gateway.technology}>
+    <span class="architecture__technology">{gateway.technology}</span>
+    <span class="architecture__role">{gateway.role}</span>
+  </div>
+  <ul role="list" class="architecture__services">
+    {services.map(({ technology, role }) => (
+      <li class="architecture__node architecture__node--service" data-node="service" data-label={`${technology} · ${role}`}>
+        <span class="architecture__technology">{technology}</span>
+        <span class="architecture__role">{role}</span>
+      </li>
+    ))}
+  </ul>
+  <p class="architecture__log mono-label" aria-hidden="true"></p>
+</figure>
+
+<script>
+  import { measurePolyline, pointAlongPolyline, type Point } from '../domain/polyline';
+
+  const WIDE_LAYOUT_QUERY = '(min-width: 40.0625rem)';
+  const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+  const PACKET_SPEED_PX_PER_MS = 0.42;
+  const SERVICE_PROCESSING_MS = 650;
+  const PAUSE_BETWEEN_REQUESTS_MS = 450;
+
+  function centerX(rect: DOMRect, origin: DOMRect): number {
+    return rect.left + rect.width / 2 - origin.left;
+  }
+
+  // Orthogonal route that follows the drawn connectors: down from the frontend, through the gateway, along the bus.
+  function routeToService(figure: HTMLElement, frontend: HTMLElement, gateway: HTMLElement, service: HTMLElement): Point[] {
+    const origin = figure.getBoundingClientRect();
+    const frontendRect = frontend.getBoundingClientRect();
+    const gatewayRect = gateway.getBoundingClientRect();
+    const serviceRect = service.getBoundingClientRect();
+
+    const gatewayX = centerX(gatewayRect, origin);
+    const serviceX = centerX(serviceRect, origin);
+    const busY = (gatewayRect.bottom + serviceRect.top) / 2 - origin.top;
+
+    return [
+      { x: centerX(frontendRect, origin), y: frontendRect.top + frontendRect.height / 2 - origin.top },
+      { x: gatewayX, y: busY },
+      { x: serviceX, y: busY },
+      { x: serviceX, y: serviceRect.top + serviceRect.height / 2 - origin.top },
+    ];
+  }
+
+  function queryRequired<T extends Element>(root: ParentNode, selector: string): T {
+    const element = root.querySelector<T>(selector);
+    if (element === null) {
+      throw new Error(`Architecture diagram: "${selector}" is missing from the markup.`);
+    }
+    return element;
+  }
+
+  function animateArchitecture(figure: HTMLElement): void {
+    const frontend = queryRequired<HTMLElement>(figure, '[data-node="frontend"]');
+    const gateway = queryRequired<HTMLElement>(figure, '[data-node="gateway"]');
+    const packet = queryRequired<SVGCircleElement>(figure, '.architecture__packet');
+    const log = queryRequired<HTMLElement>(figure, '.architecture__log');
+    const services = [...figure.querySelectorAll<HTMLElement>('[data-node="service"]')];
+    if (services.length === 0) {
+      throw new Error('Architecture diagram: no service node in the markup.');
+    }
+
+    const wideLayout = window.matchMedia(WIDE_LAYOUT_QUERY);
+    let isOnScreen = false;
+    let resumeFrame: FrameRequestCallback | null = null;
+
+    new IntersectionObserver(([entry]) => {
+      isOnScreen = entry?.isIntersecting ?? false;
+      if (isOnScreen && resumeFrame) {
+        const frame = resumeFrame;
+        resumeFrame = null;
+        requestAnimationFrame(frame);
+      }
+    }).observe(figure);
+
+    // Runs `onProgress` from 0 to 1 over `durationMs`, frozen while the diagram is off screen.
+    function play(durationMs: number, onProgress: (progress: number) => void): Promise<void> {
+      return new Promise((resolve) => {
+        let elapsedMs = 0;
+        let previousTime: number | null = null;
+        const step: FrameRequestCallback = (now) => {
+          if (!isOnScreen) {
+            previousTime = null;
+            resumeFrame = step;
+            return;
+          }
+          if (previousTime !== null) elapsedMs += now - previousTime;
+          previousTime = now;
+          onProgress(Math.min(elapsedMs / durationMs, 1));
+          if (elapsedMs >= durationMs) resolve();
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    function travel(route: readonly Point[], direction: 'request' | 'response'): Promise<void> {
+      packet.classList.toggle('architecture__packet--response', direction === 'response');
+      const length = measurePolyline(route);
+      return play(length / PACKET_SPEED_PX_PER_MS, (progress) => {
+        const position = pointAlongPolyline(route, length * progress);
+        packet.setAttribute('cx', String(position.x));
+        packet.setAttribute('cy', String(position.y));
+      });
+    }
+
+    async function waitForWideLayout(): Promise<void> {
+      while (!wideLayout.matches) {
+        await new Promise<void>((resolve) => {
+          wideLayout.addEventListener('change', () => resolve(), { once: true });
+        });
+      }
+    }
+
+    async function runTraffic(): Promise<never> {
+      for (let serviceIndex = 0; ; serviceIndex = (serviceIndex + 1) % services.length) {
+        if (!wideLayout.matches) {
+          figure.classList.remove('is-live');
+          await waitForWideLayout();
+        }
+        figure.classList.add('is-live');
+
+        const service = services[serviceIndex];
+        const route = routeToService(figure, frontend, gateway, service);
+        log.textContent = `${frontend.dataset.label} → ${gateway.dataset.label} → ${service.dataset.label}`;
+
+        await travel(route, 'request');
+        service.classList.add('is-receiving');
+        await play(SERVICE_PROCESSING_MS, () => {});
+        service.classList.remove('is-receiving');
+        await travel([...route].reverse(), 'response');
+        await play(PAUSE_BETWEEN_REQUESTS_MS, () => {});
+      }
+    }
+
+    void runTraffic();
+  }
+
+  if (!window.matchMedia(REDUCED_MOTION_QUERY).matches) {
+    for (const figure of document.querySelectorAll<HTMLElement>('.architecture')) {
+      animateArchitecture(figure);
+    }
+  }
+</script>
+
+<style>
+  .architecture {
+    --connector: 2px solid var(--color-ink);
+    --connector-height: 1.6rem;
+
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--connector-height);
+  }
+
+  .architecture__traffic {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .architecture__packet {
+    display: none;
+    fill: var(--color-red);
+    stroke: var(--color-paper-deep);
+    stroke-width: 3;
+  }
+
+  .architecture__packet--response {
+    fill: var(--color-ink);
+  }
+
+  .is-live .architecture__packet {
+    display: block;
+  }
+
+  .architecture__log {
+    min-height: 1.5em;
+    color: var(--color-ink-soft);
+    text-align: center;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .architecture:not(.is-live) .architecture__log {
+    display: none;
+  }
+
+
+  .architecture__node.is-receiving {
+    transform: translateY(-3px);
+    box-shadow: 0 0 0 3px var(--color-red);
+  }
+
+  .architecture__node {
+    position: relative;
+    z-index: 1;
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+    display: grid;
+    gap: 0.1rem;
+    min-width: 11rem;
+    padding: 0.7rem 1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    text-align: center;
+  }
+
+  .architecture__node:not(.architecture__node--service) + .architecture__node::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    height: calc(var(--connector-height) + 2px);
+    border-left: var(--connector);
+  }
+
+  .architecture__node--gateway {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .architecture__node--gateway .architecture__role {
+    color: var(--color-night-soft);
+  }
+
+  .architecture__technology {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+  }
+
+  .architecture__role {
+    color: var(--color-ink-soft);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .architecture__services {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-sm);
+    width: 100%;
+  }
+
+  /* Vertical drop from the gateway, then a bus that feeds every service. */
+  .architecture__services::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--connector-height) / 2);
+    left: 12.5%;
+    right: 12.5%;
+    border-top: var(--connector);
+  }
+
+  .architecture__services::after {
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--connector-height));
+    left: 50%;
+    height: calc(var(--connector-height) * 1.5);
+    border-left: var(--connector);
+  }
+
+  .architecture__node--service {
+    min-width: 0;
+    margin-top: var(--connector-height);
+  }
+
+  .architecture__node--service::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    height: calc(var(--connector-height) / 2);
+    border-left: var(--connector);
+  }
+
+  @media (max-width: 40rem) {
+    .architecture {
+      justify-items: stretch;
+    }
+
+    .architecture__services {
+      grid-template-columns: 1fr;
+      padding-left: 1.5rem;
+    }
+
+    .architecture__services::before {
+      top: calc(-1 * var(--connector-height));
+      bottom: 1.6rem;
+      left: 0.5rem;
+      right: auto;
+      border-top: 0;
+      border-left: var(--connector);
+    }
+
+    .architecture__services::after {
+      display: none;
+    }
+
+    .architecture__node--service {
+      margin-top: 0;
+    }
+
+    .architecture__node--service::before {
+      bottom: auto;
+      top: 50%;
+      left: -1rem;
+      width: 1rem;
+      height: 0;
+      border-left: 0;
+      border-top: var(--connector);
+    }
+  }
+</style>

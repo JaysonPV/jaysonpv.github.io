@@ -1,0 +1,46 @@
+---
+interface Props {
+  size?: 'small' | 'large';
+}
+
+const { size = 'large' } = Astro.props;
+---
+
+<span class:list={['seal', `seal--${size}`]} aria-hidden="true">
+  <span>J</span>
+  <span>P</span>
+  <span>V</span>
+</span>
+
+<style>
+  /* A hanko-style stamp: Jayson's initials, the only red block on the page. */
+  .seal {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-red);
+    color: var(--color-paper);
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 0.92;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 var(--seal-inset) var(--color-red), inset 0 0 0 calc(var(--seal-inset) + 1.5px) var(--color-paper);
+    user-select: none;
+  }
+
+  .seal--large {
+    --seal-inset: 7px;
+    width: 4.6rem;
+    height: 9.5rem;
+    font-size: 2.3rem;
+    transform: rotate(-4deg);
+  }
+
+  .seal--small {
+    --seal-inset: 3px;
+    width: 1.6rem;
+    height: 3rem;
+    font-size: 0.78rem;
+  }
+</style>

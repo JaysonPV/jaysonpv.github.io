@@ -1,0 +1,100 @@
+---
+import type { SiteContent } from '../data/types';
+import SectionHeading from './SectionHeading.astro';
+import Placeholder from './Placeholder.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { recommendation, ui } = content;
+---
+
+<section id="recommandation" class="recommendation container" aria-labelledby="recommandation-title">
+  <SectionHeading index={index} label={ui.sections.recommendation} headingId="recommandation-title">
+    {ui.headings.recommendation}
+  </SectionHeading>
+
+  {!recommendation.isPublicationApproved && (
+    <Placeholder label={ui.toComplete} missing={ui.missing.recommendationApproval} />
+  )}
+
+  <figure class="recommendation__figure reveal">
+    <span class="recommendation__mark" aria-hidden="true">“</span>
+    <blockquote class="recommendation__quote" lang="fr">
+      <p>{recommendation.quote}</p>
+    </blockquote>
+    {recommendation.quoteTranslation !== null && (
+      <p class="recommendation__translation">
+        {recommendation.quoteTranslation.text}
+        <span class="mono-label">{recommendation.quoteTranslation.note}</span>
+      </p>
+    )}
+    <figcaption class="recommendation__author">
+      <span class="recommendation__name">{recommendation.author}</span>
+      <span class="mono-label">{recommendation.authorRole}</span>
+    </figcaption>
+  </figure>
+
+  <p class="recommendation__note mono-label">{recommendation.availabilityNote}</p>
+</section>
+
+<style>
+  .recommendation {
+    padding-block: var(--space-2xl);
+  }
+
+  .recommendation__figure {
+    position: relative;
+    max-width: 62rem;
+    margin-top: var(--space-lg);
+    padding-left: clamp(1.5rem, 1rem + 4vw, 6rem);
+  }
+
+  .recommendation__mark {
+    position: absolute;
+    top: -0.15em;
+    left: -0.05em;
+    color: var(--color-red);
+    font-family: var(--font-accent);
+    font-size: clamp(8rem, 5rem + 10vw, 16rem);
+    line-height: 1;
+  }
+
+  .recommendation__quote {
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-size: clamp(2rem, 1.2rem + 3.4vw, 4.4rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .recommendation__translation {
+    display: grid;
+    gap: var(--space-2xs);
+    max-width: 46rem;
+    margin-top: var(--space-md);
+    color: var(--color-ink-soft);
+    font-size: var(--text-lg);
+  }
+
+  .recommendation__author {
+    display: grid;
+    gap: var(--space-2xs);
+    margin-top: var(--space-lg);
+    padding-left: var(--space-md);
+    border-left: var(--border-thick) solid var(--color-ink);
+  }
+
+  .recommendation__name {
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .recommendation__note {
+    margin-top: var(--space-xl);
+    color: var(--color-ink-soft);
+  }
+</style>

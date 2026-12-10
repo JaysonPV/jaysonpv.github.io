@@ -1,0 +1,100 @@
+---
+import type { Project, UiLabels } from '../data/types';
+import ProjectLinks from './ProjectLinks.astro';
+import ProjectScreenshot from './ProjectScreenshot.astro';
+import ProjectJourney from './ProjectJourney.astro';
+import InfrastructureDiagram from './InfrastructureDiagram.astro';
+
+interface Props {
+  project: Project;
+  ui: UiLabels;
+}
+
+const { project, ui } = Astro.props;
+const journeyScreenshots = (project.journey?.steps ?? []).flatMap((step) => (step.screenshot === null ? [] : [step.screenshot]));
+---
+
+<article class:list={['project-card', { 'project-card--wide': project.screenshot !== null }]} data-screenshot-scope>
+  <div class="project-card__body">
+    <p class="project-card__meta mono-label">
+      {project.context} · {project.period}{project.team !== null && ` · ${project.team}`}
+    </p>
+    <h3 class="project-card__title">{project.title}</h3>
+    <p class="project-card__summary">{project.summary}</p>
+    <ul role="list" class="tag-list">
+      {project.tags.map((tag) => <li class="tag">{tag}</li>)}
+    </ul>
+    <ProjectLinks project={project} ui={ui} />
+  </div>
+
+  {project.screenshot !== null && (
+    <ProjectScreenshot screenshot={project.screenshot} alternateScreenshots={journeyScreenshots} />
+  )}
+
+  {project.journey !== null && (
+    <div class="project-card__full-row">
+      <ProjectJourney journey={project.journey} />
+    </div>
+  )}
+
+  {project.infrastructure !== null && (
+    <div class="project-card__full-row">
+      <InfrastructureDiagram infrastructure={project.infrastructure} ui={ui} />
+    </div>
+  )}
+</article>
+
+<style>
+  .project-card {
+    display: grid;
+    gap: var(--space-lg);
+    padding: var(--space-lg);
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-out);
+  }
+
+  .project-card:hover {
+    transform: translate(-4px, -4px);
+    box-shadow: 6px 6px 0 var(--color-red);
+  }
+
+  .project-card--wide {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+
+  .project-card__body {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto auto;
+    gap: var(--space-sm);
+  }
+
+  .project-card__full-row {
+    grid-column: 1 / -1;
+  }
+
+  .project-card__meta {
+    color: var(--color-red-text);
+  }
+
+  .project-card__title {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    font-weight: 850;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .project-card__summary {
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 64rem) {
+    .project-card--wide {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

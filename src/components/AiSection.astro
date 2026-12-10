@@ -1,0 +1,177 @@
+---
+import type { SiteContent } from '../data/types';
+import SectionHeading from './SectionHeading.astro';
+import ReplayTerminal from './ReplayTerminal.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { ai, ui } = content;
+---
+
+<section id="ia" class="ai-section" aria-labelledby="ia-title">
+  <div class="container">
+    <SectionHeading index={index} label={ui.sections.ai} headingId="ia-title">{ai.title}</SectionHeading>
+
+    <p class="ai-section__lead reveal">{ai.lead}</p>
+
+    <p class="ai-section__replay-label mono-label">
+      <span class="ai-section__rec" aria-hidden="true"></span>
+      {ai.replayLabel}
+    </p>
+
+    <ol role="list" class="ai-replay">
+      {ai.steps.map(({ title, description, frame }, stepIndex) => (
+        <li class="ai-replay__step">
+          <div class="ai-replay__text">
+            <span class="ai-replay__number mono-label">{String(stepIndex + 1).padStart(2, '0')}</span>
+            <h3 class="ai-replay__title">{title}</h3>
+            <p class="ai-replay__description">{description}</p>
+          </div>
+          <div class="ai-replay__frame">
+            <ReplayTerminal frame={frame} />
+          </div>
+        </li>
+      ))}
+    </ol>
+
+    <article class="ai-section__case reveal">
+      <p class="mono-label ai-section__case-label">{ai.caseStudy.label}</p>
+      <p class="ai-section__case-text">{ai.caseStudy.description}</p>
+      <ul class="ai-section__case-points">
+        {ai.caseStudy.points.map((point) => <li>{point}</li>)}
+      </ul>
+      <p class="ai-section__case-note mono-label">{ai.caseStudy.note}</p>
+      <p class="ai-section__site-note">{ai.siteNote}</p>
+    </article>
+  </div>
+</section>
+
+<style>
+  .ai-section {
+    padding-block: var(--space-2xl);
+    background: var(--color-night);
+    color: var(--color-paper);
+    --color-accent-text: var(--color-red-on-night);
+  }
+
+  .ai-section__lead {
+    max-width: 46ch;
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-size: var(--text-xl);
+    line-height: 1.2;
+  }
+
+  .ai-section__replay-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-top: var(--space-xl);
+    color: var(--color-night-soft);
+  }
+
+  .ai-section__rec {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--color-red);
+  }
+
+  .ai-replay__step {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: var(--space-xl);
+    align-items: start;
+    padding-block: var(--space-lg);
+    border-top: 1px solid var(--color-rule-night);
+  }
+
+  /* On wide screens each step leaves room to scroll while its terminal stays pinned. */
+  @media (min-width: 56rem) {
+    .ai-replay__step {
+      min-height: 75vh;
+    }
+
+    .ai-replay__text,
+    .ai-replay__frame {
+      position: sticky;
+      top: 7rem;
+    }
+  }
+
+  .ai-replay__text {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .ai-replay__number {
+    color: var(--color-accent-text);
+  }
+
+  .ai-replay__title {
+    font-size: clamp(2.6rem, 1.6rem + 4vw, 5.5rem);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+  }
+
+  .ai-replay__description {
+    max-width: 30ch;
+    color: var(--color-night-soft);
+    font-size: var(--text-lg);
+    line-height: 1.4;
+  }
+
+  .ai-section__case {
+    display: grid;
+    gap: var(--space-md);
+    margin-top: var(--space-xl);
+    padding: var(--space-lg);
+    border-left: var(--border-thick) solid var(--color-red);
+    background: rgb(242 238 230 / 4%);
+  }
+
+  .ai-section__case-label {
+    color: var(--color-accent-text);
+  }
+
+  .ai-section__case-text {
+    max-width: 40ch;
+    font-size: var(--text-xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .ai-section__case-points {
+    display: grid;
+    gap: var(--space-xs);
+    padding-left: 1.1rem;
+    font-size: var(--text-lg);
+  }
+
+  .ai-section__case-points li::marker {
+    color: var(--color-red);
+  }
+
+  .ai-section__case-note {
+    color: var(--color-night-soft);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .ai-section__site-note {
+    color: var(--color-night-soft);
+  }
+
+  @media (max-width: 56rem) {
+    .ai-replay__step {
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+    }
+  }
+</style>

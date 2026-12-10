@@ -1,0 +1,135 @@
+---
+import type { SiteContent } from '../data/types';
+import SectionHeading from './SectionHeading.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { interests, language, ui } = content;
+---
+
+<section id="hors-du-code" class="beyond" aria-labelledby="hors-du-code-title">
+  <div class="container beyond__layout">
+    <!-- 黒帯 (kuro obi): "black belt" in Japanese, as worn on the judo tatami. -->
+    <p class="beyond__kanji" aria-hidden="true">黒帯</p>
+
+    <div>
+      <SectionHeading index={index} label={ui.sections.beyondCode} headingId="hors-du-code-title">
+        {ui.headings.beyondCode}
+      </SectionHeading>
+
+      <div class="beyond__columns">
+        <div class="reveal">
+          <h3 class="beyond__title mono-label">{ui.interestsTitle}</h3>
+          <ul role="list" class="beyond__interests">
+            {interests.map(({ name, detail }) => (
+              <li>
+                <span class="beyond__interest">{name}</span>
+                {detail !== null && <span class="beyond__detail">{detail}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="reveal">
+          <h3 class="beyond__title mono-label">{ui.languagesTitle}</h3>
+          <p class="beyond__language">
+            <span class="beyond__interest">{language.name}</span>
+            <span class="beyond__level">{language.level}</span>
+          </p>
+          <p class="beyond__detail">{language.detail}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .beyond {
+    padding-block: var(--space-2xl);
+    background: var(--color-paper-deep);
+    overflow: hidden;
+  }
+
+  .beyond__layout {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+
+  .beyond__kanji {
+    color: var(--color-red);
+    font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+    font-size: clamp(6rem, 3rem + 12vw, 15rem);
+    font-weight: 700;
+    line-height: 1;
+    writing-mode: vertical-rl;
+  }
+
+  .beyond__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+
+  .beyond__title {
+    margin-bottom: var(--space-md);
+    color: var(--color-red-text);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  .beyond__interests {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .beyond__interests li {
+    display: grid;
+    padding-bottom: var(--space-sm);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .beyond__interest {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.6rem);
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+
+  .beyond__detail {
+    color: var(--color-ink-soft);
+  }
+
+  .beyond__language {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-xs);
+  }
+
+  .beyond__level {
+    padding: 0.2rem 0.6rem;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  @media (max-width: 56rem) {
+    .beyond__layout,
+    .beyond__columns {
+      grid-template-columns: 1fr;
+    }
+
+    .beyond__kanji {
+      writing-mode: horizontal-tb;
+      font-size: 5.5rem;
+    }
+  }
+</style>

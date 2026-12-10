@@ -1,0 +1,90 @@
+---
+import type { SiteContent } from '../data/types';
+import SectionHeading from './SectionHeading.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { education, ui } = content;
+---
+
+<section id="formation" class="education container" aria-labelledby="formation-title">
+  <SectionHeading index={index} label={ui.sections.education} headingId="formation-title">
+    {ui.headings.education}
+  </SectionHeading>
+
+  <ol role="list" class="education__list">
+    {education.map(({ degree, school, period, highlights }) => (
+      <li class="education__item reveal">
+        <p class="education__period mono-label">{period}</p>
+        <h3 class="education__degree">{degree}</h3>
+        <p class="education__school">{school}</p>
+        <ul role="list" class="education__highlights">
+          {highlights.map((highlight) => <li>{highlight}</li>)}
+        </ul>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .education {
+    padding-bottom: var(--space-2xl);
+  }
+
+  .education__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+
+  .education__item {
+    display: grid;
+    align-content: start;
+    gap: var(--space-xs);
+    padding-top: var(--space-md);
+    border-top: var(--border-thick) solid var(--color-ink);
+  }
+
+  .education__item:first-child {
+    border-top-color: var(--color-red);
+  }
+
+  .education__period {
+    color: var(--color-red-text);
+  }
+
+  .education__degree {
+    font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+    font-weight: 850;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .education__school {
+    color: var(--color-ink-soft);
+  }
+
+  .education__highlights {
+    display: grid;
+    gap: var(--space-2xs);
+    margin-top: var(--space-xs);
+    font-weight: 600;
+  }
+
+  .education__highlights li::before {
+    content: '■ ';
+    color: var(--color-red);
+    font-size: 0.7em;
+    vertical-align: 0.15em;
+  }
+
+  @media (max-width: 56rem) {
+    .education__list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

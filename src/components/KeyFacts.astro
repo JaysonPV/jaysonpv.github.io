@@ -1,0 +1,74 @@
+---
+import type { KeyFact } from '../data/types';
+
+interface Props {
+  facts: readonly KeyFact[];
+  label: string;
+}
+
+const { facts, label } = Astro.props;
+---
+
+<section class="key-facts container" aria-label={label}>
+  <ul role="list" class="key-facts__list">
+    {facts.map(({ value, label }) => (
+      <li class="key-facts__item reveal">
+        <span class="key-facts__value">{value}</span>
+        <span class="key-facts__label">{label}</span>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .key-facts {
+    padding-block: var(--space-xl);
+  }
+
+  .key-facts__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .key-facts__item {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-md) var(--space-md) var(--space-md) 0;
+  }
+
+  .key-facts__item + .key-facts__item {
+    padding-left: var(--space-md);
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .key-facts__value {
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 2rem + 5vw, 7rem);
+    font-weight: 900;
+    letter-spacing: -0.06em;
+    line-height: 0.85;
+  }
+
+  .key-facts__item:first-child .key-facts__value {
+    color: var(--color-red);
+  }
+
+  .key-facts__label {
+    max-width: 18ch;
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  @media (max-width: 56rem) {
+    .key-facts__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: var(--space-lg);
+    }
+
+    .key-facts__item:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+</style>

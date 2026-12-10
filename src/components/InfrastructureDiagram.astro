@@ -1,0 +1,160 @@
+---
+import type { Infrastructure, UiLabels } from '../data/types';
+import InfrastructureNodeCard from './InfrastructureNodeCard.astro';
+
+interface Props {
+  infrastructure: Infrastructure;
+  ui: UiLabels;
+}
+
+const { infrastructure, ui } = Astro.props;
+---
+
+<figure class="infrastructure">
+  <figcaption class="infrastructure__title mono-label">{infrastructure.title}</figcaption>
+
+  <div class="infrastructure__lanes">
+    {infrastructure.lanes.map((lane) => (
+      <section class="infrastructure__lane" aria-label={lane.title}>
+        <h4 class="infrastructure__lane-title mono-label">{lane.title}</h4>
+        <ol role="list" class="infrastructure__steps">
+          <li class="infrastructure__origin">{lane.origin}</li>
+          {lane.steps.map((step) => (
+            <li class="infrastructure__step">
+              <span class="infrastructure__arrow mono-label" aria-hidden={step.via === null}>
+                {step.via}
+              </span>
+              <InfrastructureNodeCard node={step.node} ui={ui} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+
+  {infrastructure.groups.map((group) => (
+    <section class="infrastructure__group" aria-label={group.title}>
+      <h4 class="infrastructure__lane-title mono-label">{group.title}</h4>
+      <ul role="list" class="infrastructure__group-nodes">
+        {group.nodes.map((node) => (
+          <li>
+            <InfrastructureNodeCard node={node} ui={ui} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <ul role="list" class="infrastructure__notes mono-label">
+    {infrastructure.notes.map((note) => <li>{note}</li>)}
+  </ul>
+</figure>
+
+<style>
+  .infrastructure {
+    --connector: 2px solid var(--color-ink);
+    --arrow-size: 0.4rem;
+
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .infrastructure__title,
+  .infrastructure__lane-title {
+    color: var(--color-accent-text);
+  }
+
+  .infrastructure__lanes {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .infrastructure__lane {
+    display: grid;
+    align-content: start;
+    gap: var(--space-xs);
+  }
+
+  .infrastructure__steps {
+    display: grid;
+  }
+
+  .infrastructure__origin {
+    justify-self: center;
+    padding: 0.3rem 0.9rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    font-weight: 800;
+  }
+
+  .infrastructure__step {
+    display: grid;
+  }
+
+  /* Downward arrow between two nodes, its label set beside the line. */
+  .infrastructure__arrow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 2.6rem;
+    padding-left: calc(50% + 0.6rem);
+    color: var(--color-ink-soft);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .infrastructure__arrow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: var(--arrow-size);
+    left: 50%;
+    border-left: var(--connector);
+    transform: translateX(-1px);
+  }
+
+  .infrastructure__arrow::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    border-top: var(--arrow-size) solid var(--color-ink);
+    border-inline: var(--arrow-size) solid transparent;
+    transform: translateX(-50%);
+  }
+
+  .infrastructure__group {
+    display: grid;
+    gap: var(--space-xs);
+    padding-top: var(--space-md);
+    border-top: 2px dashed var(--color-rule);
+  }
+
+  .infrastructure__group-nodes {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .infrastructure__group-nodes > li {
+    display: grid;
+  }
+
+  .infrastructure__notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+    color: var(--color-ink-soft);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  @container (min-width: 46rem) {
+    .infrastructure__lanes,
+    .infrastructure__group-nodes {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

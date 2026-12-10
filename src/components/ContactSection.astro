@@ -1,0 +1,208 @@
+---
+import type { SiteContent } from '../data/types';
+import Placeholder from './Placeholder.astro';
+
+interface Props {
+  content: SiteContent;
+  index: string;
+}
+
+const { content, index } = Astro.props;
+const { profile, ui } = content;
+const githubHandle = new URL(profile.githubUrl).pathname.slice(1);
+---
+
+<section id="contact" class="contact" aria-labelledby="contact-title">
+  <div class="container">
+    <p class="contact__index mono-label">
+      <span class="contact__number">{index}</span>
+      <span aria-hidden="true">—</span>
+      {ui.sections.contact}
+    </p>
+    <h2 id="contact-title" class="contact__title">{ui.contactTitle}</h2>
+    <p class="contact__lead">{ui.contactLead}</p>
+
+    <div class="contact__email-row">
+      <a class="contact__email" href={`mailto:${profile.email}`}>{profile.email}</a>
+      <button
+        type="button"
+        class="button contact__copy"
+        data-email={profile.email}
+        data-label-copied={ui.emailCopied}
+        data-label-failed={ui.emailCopyFailed}
+      >
+        {ui.copyEmail}
+      </button>
+      <p class="contact__copy-status mono-label" role="status" aria-live="polite"></p>
+    </div>
+
+    <ul role="list" class="contact__links">
+      {profile.phone !== null && (
+        <li>
+          <a class="contact__link" href={`tel:${profile.phone.replaceAll(' ', '')}`}>
+            <span class="mono-label">{ui.contactLabels.phone}</span>
+            <span>{profile.phone}</span>
+          </a>
+        </li>
+      )}
+      <li>
+        {profile.linkedinUrl === null
+          ? <Placeholder label={ui.toComplete} missing={ui.missing.linkedin} />
+          : (
+            <a class="contact__link" href={profile.linkedinUrl} rel="noopener">
+              <span class="mono-label">{ui.contactLabels.linkedin}</span>
+              <span>{ui.contactLabels.linkedinValue} <span aria-hidden="true">↗</span></span>
+            </a>
+          )}
+      </li>
+      <li>
+        <a class="contact__link" href={profile.githubUrl} rel="noopener">
+          <span class="mono-label">{ui.contactLabels.github}</span>
+          <span>{githubHandle} <span aria-hidden="true">↗</span></span>
+        </a>
+      </li>
+      <li>
+        <a class="contact__link" href={profile.cvPath} download>
+          <span class="mono-label">{ui.contactLabels.cv}</span>
+          <span>{ui.downloadCv} <span aria-hidden="true">↓</span></span>
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <footer class="container contact__footer mono-label">
+    <span>© {new Date().getFullYear()} {profile.firstName} {profile.lastName}</span>
+    <span>{ui.footerNote}</span>
+  </footer>
+</section>
+
+<script>
+  const COPY_STATUS_DURATION_MS = 2500;
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.contact__copy')) {
+    const status = button.parentElement?.querySelector<HTMLElement>('.contact__copy-status');
+    const { email, labelCopied, labelFailed } = button.dataset;
+    if (!status || !email || !labelCopied || !labelFailed) {
+      throw new Error('Contact copy button is missing its status element or data attributes.');
+    }
+
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(email);
+        status.textContent = labelCopied;
+      } catch {
+        // Clipboard can be refused (permissions, insecure context): tell the visitor what to do.
+        status.textContent = labelFailed;
+      }
+      window.setTimeout(() => {
+        status.textContent = '';
+      }, COPY_STATUS_DURATION_MS);
+    });
+  }
+</script>
+
+<style>
+  .contact {
+    padding-top: var(--space-2xl);
+    background: var(--color-night);
+    color: var(--color-paper);
+    --color-accent-text: var(--color-red-on-night);
+  }
+
+  .contact__index {
+    display: flex;
+    gap: var(--space-xs);
+    padding-top: var(--space-sm);
+    border-top: var(--border-thick) solid currentColor;
+  }
+
+  .contact__number {
+    color: var(--color-accent-text);
+  }
+
+  .contact__title {
+    max-width: 12ch;
+    margin-top: var(--space-lg);
+    font-size: var(--text-hero);
+    font-weight: 900;
+    letter-spacing: -0.055em;
+    line-height: 0.86;
+    text-transform: uppercase;
+  }
+
+  .contact__lead {
+    max-width: 44ch;
+    margin-top: var(--space-lg);
+    color: var(--color-night-soft);
+    font-size: var(--text-lg);
+  }
+
+  .contact__email-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-xl);
+  }
+
+  .contact__email {
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-size: clamp(1.6rem, 0.9rem + 3.4vw, 4rem);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--color-red);
+    text-decoration-thickness: 3px;
+  }
+
+  .contact__copy {
+    border-color: var(--color-paper);
+    background: transparent;
+    color: var(--color-paper);
+  }
+
+  .contact__copy:hover {
+    background: var(--color-paper);
+    color: var(--color-night);
+  }
+
+  .contact__copy-status {
+    color: var(--color-accent-text);
+  }
+
+  .contact__links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-md);
+    margin-top: var(--space-xl);
+  }
+
+  .contact__link {
+    display: grid;
+    gap: var(--space-2xs);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--color-rule-night);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .contact__link .mono-label {
+    color: var(--color-night-soft);
+    font-weight: 400;
+  }
+
+  .contact__link:hover span:last-child {
+    color: var(--color-accent-text);
+  }
+
+  .contact__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-top: var(--space-2xl);
+    padding-block: var(--space-lg);
+    border-top: 1px solid var(--color-rule-night);
+    color: var(--color-night-soft);
+  }
+</style>

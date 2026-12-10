@@ -1,0 +1,46 @@
+---
+import type { SiteContent } from '../data/types';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from './SiteHeader.astro';
+import Hero from './Hero.astro';
+import TechBelt from './TechBelt.astro';
+import KeyFacts from './KeyFacts.astro';
+import AiSection from './AiSection.astro';
+import ExperienceSection from './ExperienceSection.astro';
+import ProjectsSection from './ProjectsSection.astro';
+import SkillsSection from './SkillsSection.astro';
+import RecommendationSection from './RecommendationSection.astro';
+import EducationSection from './EducationSection.astro';
+import BeyondCodeSection from './BeyondCodeSection.astro';
+import ContactSection from './ContactSection.astro';
+
+interface Props {
+  content: SiteContent;
+}
+
+const { content } = Astro.props;
+const beltTechnologies = [...new Set(content.skillGroups.flatMap((group) => group.items))];
+---
+
+<BaseLayout content={content}>
+  <SiteHeader content={content} />
+  <main id="contenu" class="page">
+    <Hero content={content} />
+    <TechBelt technologies={beltTechnologies} />
+    <KeyFacts facts={content.keyFacts} label={content.ui.keyFactsLabel} />
+    <AiSection content={content} index="01" />
+    <ExperienceSection content={content} index="02" />
+    <ProjectsSection content={content} index="03" />
+    <SkillsSection content={content} index="04" />
+    <RecommendationSection content={content} index="05" />
+    <EducationSection content={content} index="06" />
+    <BeyondCodeSection content={content} index="07" />
+    <ContactSection content={content} index="08" />
+  </main>
+</BaseLayout>
+
+<style>
+  .page {
+    overflow-x: clip;
+  }
+</style>

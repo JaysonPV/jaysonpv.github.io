@@ -1,0 +1,222 @@
+---
+import type { ProjectJourney } from '../data/types';
+
+interface Props {
+  journey: ProjectJourney;
+}
+
+const { journey } = Astro.props;
+
+const STEP_NUMBER_DIGITS = 2;
+const formatStepNumber = (index: number): string => String(index + 1).padStart(STEP_NUMBER_DIGITS, '0');
+---
+
+<figure class="journey">
+  <figcaption class="journey__title mono-label">{journey.title}</figcaption>
+  <ol role="list" class="journey__steps">
+    {journey.steps.map((step, index) => (
+      <li class="journey__step">
+        {step.screenshot === null ? (
+          <div class="journey__content">
+            <span class="journey__number mono-label" aria-hidden="true">{formatStepNumber(index)}</span>
+            <span class="journey__label">{step.label}</span>
+            <span class="journey__detail">{step.detail}</span>
+          </div>
+        ) : (
+          <button type="button" class="journey__content" aria-pressed="false" data-show-screenshot={step.screenshot.fileName}>
+            <span class="journey__number mono-label" aria-hidden="true">{formatStepNumber(index)}</span>
+            <span class="journey__label">{step.label}</span>
+            <span class="journey__detail">{step.detail}</span>
+          </button>
+        )}
+      </li>
+    ))}
+  </ol>
+  <div class="journey__outcomes">
+    <p class="journey__outcomes-label mono-label">{journey.outcomesLabel}</p>
+    <ul role="list" class="journey__outcome-list">
+      {journey.outcomes.map((outcome) => <li class="journey__outcome mono-label">{outcome}</li>)}
+    </ul>
+  </div>
+</figure>
+
+<script>
+  // A pressed step shows its screenshot in the project's viewer; pressing it again goes back to the default view.
+  const SCOPE_SELECTOR = '[data-screenshot-scope]';
+
+  function showScreenshot(scope: Element, fileName: string | null): void {
+    const views = [...scope.querySelectorAll<HTMLImageElement>('[data-screenshot]')];
+    if (views.length === 0) {
+      throw new Error('Project journey: no [data-screenshot] view in the project card.');
+    }
+    views.forEach((view, index) => {
+      view.hidden = fileName === null ? index !== 0 : view.dataset.screenshot !== fileName;
+    });
+    // On narrow screens the viewer sits above the journey, out of sight.
+    views.find((view) => !view.hidden)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-show-screenshot]')) {
+    button.addEventListener('click', () => {
+      const scope = button.closest(SCOPE_SELECTOR);
+      if (scope === null) {
+        throw new Error(`Project journey: the step button is outside ${SCOPE_SELECTOR}.`);
+      }
+      const isNowPressed = button.getAttribute('aria-pressed') !== 'true';
+      for (const stepButton of scope.querySelectorAll('[data-show-screenshot]')) {
+        stepButton.setAttribute('aria-pressed', String(stepButton === button && isNowPressed));
+      }
+      showScreenshot(scope, isNowPressed ? (button.dataset.showScreenshot ?? null) : null);
+    });
+  }
+</script>
+
+<style>
+  .journey {
+    --connector: 2px solid var(--color-ink);
+
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .journey__title {
+    color: var(--color-accent-text);
+  }
+
+  .journey__steps {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .journey__step {
+    position: relative;
+    display: grid;
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+  }
+
+  /* Connector to the next step: downward when stacked, rightward when the steps sit in a row. */
+  .journey__step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 1.6rem;
+    height: var(--space-sm);
+    border-left: var(--connector);
+  }
+
+  .journey__content {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-sm);
+    align-content: start;
+    padding: var(--space-sm);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  button.journey__content {
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  button.journey__content:hover {
+    background: var(--color-paper-deep);
+  }
+
+  button.journey__content:focus-visible {
+    outline: 3px solid var(--color-red);
+    outline-offset: 2px;
+  }
+
+  button.journey__content[aria-pressed='true'] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .journey__number {
+    grid-row: span 2;
+    color: var(--color-accent-text);
+  }
+
+  button.journey__content[aria-pressed='true'] .journey__number {
+    color: var(--color-red-on-night);
+  }
+
+  .journey__label {
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+  }
+
+  .journey__detail {
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+
+  button.journey__content[aria-pressed='true'] .journey__detail {
+    color: var(--color-night-soft);
+  }
+
+  .journey__outcomes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+  }
+
+  .journey__outcomes-label {
+    color: var(--color-ink-soft);
+  }
+
+  .journey__outcome-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .journey__outcome {
+    padding: 0.2rem 0.55rem;
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+  }
+
+  .journey__outcome:first-child {
+    border-color: var(--color-red-text);
+    background: var(--color-red-text);
+    color: var(--color-paper);
+  }
+
+  @container (min-width: 46rem) {
+    .journey__steps {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .journey__content {
+      grid-template-columns: 1fr;
+      row-gap: var(--space-2xs);
+    }
+
+    .journey__number {
+      grid-row: auto;
+    }
+
+    .journey__step:not(:last-child)::after {
+      top: 50%;
+      left: 100%;
+      width: var(--space-md);
+      height: 0;
+      border-left: 0;
+      border-top: var(--connector);
+    }
+  }
+</style>
