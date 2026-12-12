@@ -231,10 +231,10 @@ export const fr: SiteContent = {
       role: 'Stagiaire développeur web et applicatif',
       companyContext: null,
       highlights: [
-        'Développement de la version web d’une application médicale.',
+        'Développement de la version web d’une application médicale, avec un front-end en Vue.js.',
         'Développement mobile en C# avec .NET MAUI.',
       ],
-      tags: ['C#', '.NET MAUI', 'JavaScript', 'Application médicale'],
+      tags: ['Vue.js', 'JavaScript', 'C#', '.NET MAUI', 'Application médicale'],
     },
     {
       company: 'Salon de coiffure David Vincent',

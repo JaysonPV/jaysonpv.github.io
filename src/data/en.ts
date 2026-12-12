@@ -232,10 +232,10 @@ export const en: SiteContent = {
       role: 'Web and application developer intern',
       companyContext: null,
       highlights: [
-        'Built the web version of a medical application.',
+        'Built the web version of a medical application, with a Vue.js front end.',
         'Mobile development in C# with .NET MAUI.',
       ],
-      tags: ['C#', '.NET MAUI', 'JavaScript', 'Medical app'],
+      tags: ['Vue.js', 'JavaScript', 'C#', '.NET MAUI', 'Medical app'],
     },
     {
       company: 'Salon de coiffure David Vincent',
